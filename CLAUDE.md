@@ -14,7 +14,7 @@ There is no top-level build. Each test is its own CMake project, built in a `bui
 
 | Test | Pipeline | Output |
 |---|---|---|
-| `tests/write_evt21_to_file` | `Genx320Driver` directly, 1 s capture | `./log.raw` (raw EVT2.1) |
+| `tests/write_evt21_to_file` | `Genx320Driver` directly: 3 s countdown (buffers discarded), then `[record-seconds]` (default 5) of capture | `./log.raw` (raw EVT2.1) |
 | `tests/histogram_buffer_writer` | camera → `Evt21Streamer` → `histograms` → `writeHistograms`, every window in order for 100 buffers (also writes the first pair's older half) | `./histogram_recording.bin` |
 | `tests/optic_flow_writer` | camera → `Evt21Streamer` → `histograms` → `optic_flow` (GPU by default) → `writeFlows` + `writeHistograms` | `./flow_recording.bin`, `./histogram_recording.bin`, timing report on stdout |
 
@@ -68,7 +68,7 @@ Data flows driver → streamer → addressEventCamera (decoder, histograms) → 
   - **Cached copy:** the driver's mmap'd buffers are uncached (reading 4,096 words one by one takes ~520 µs; `memcpy` takes ~33 µs). `getBuffer()` copies `bytesused` into `copy_` (a `std::vector` sized once in `initialize()` to the largest buffer), requeues the V4L2 buffer immediately, and returns `copy_.data()`. `releaseBuffer()` does no ioctl. Histogramming a buffer went from ~1.15 ms to ~0.12 ms.
   - `getBuffer()` tries `VIDIOC_DQBUF` first and only calls `poll()` on `EAGAIN`. The whole call has one deadline, `cameraConfig::BUFFER_TIMEOUT_MS` (500 ms); on timeout it returns `nullptr` with the stream still running. Empty buffers are requeued and skipped. A buffer with the error flag or a bad size is requeued and reported as `std::runtime_error`. An out-of-range index stops the stream.
   - `droppedBufferCount()`: gaps in the V4L2 sequence numbers of every dequeued buffer (empty ones included) since `start()`. **The GenX320 driver loses data without sequence gaps**, so missing TIME_HIGH ticks (the `optic_flow_writer` report) are the reliable loss signal.
-- The capture test drives `Genx320Driver` directly with its own 1 s deadline. It could move onto `Evt21Streamer`.
+- The capture test drives `Genx320Driver` directly with its own deadlines. It could move onto `Evt21Streamer`.
 - `Evt21StreamerFromFile` replays a recorded raw EVT2.1 file (32 KB chunks into its own array).
 - **Shared streamer interface:** `Evt21Streamer` and `Evt21StreamerFromFile` must keep **identical interfaces**: `initialize(source, sensor_device)`, `start()`, `stop()`, `getBuffer()` → `evt21_buffer` (`uint64_t*`), `wordCount()`, `releaseBuffer()`, `droppedBufferCount()` (always 0 for the file). One buffer at a time; release before the next `getBuffer()`. Both hand out a copy now. The file streamer returns `nullptr` at EOF.
 - **`addressEventCamera`** (`src/modules/addressEventCamera/`):
