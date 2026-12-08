@@ -22,7 +22,7 @@
 namespace {
 
 constexpr double DEFAULT_SECONDS = 10.0;
-constexpr int IMU_RATE_HZ = 400;
+constexpr int IMU_RATE_HZ = 1000;
 constexpr std::int32_t IMU_INTERVAL_US = 1000000 / IMU_RATE_HZ;
 // time for PX4 to switch to the new rate before measuring
 constexpr auto SETTLE_TIME = std::chrono::milliseconds(500);
