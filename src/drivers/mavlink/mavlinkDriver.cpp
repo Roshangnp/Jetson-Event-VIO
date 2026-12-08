@@ -169,7 +169,8 @@ void MavlinkDriver::stop() noexcept {
     if (receiver_.joinable()) {
         stopping_ = true;
         const char wake = 1;
-        (void)::write(wake_write_fd_, &wake, 1);
+        // can't fail in a way that matters: the pipe is empty, and a full one would already wake poll()
+        [[maybe_unused]] const ssize_t written = ::write(wake_write_fd_, &wake, 1);
         receiver_.join();
     }
     running_ = false;
