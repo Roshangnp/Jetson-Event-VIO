@@ -71,6 +71,32 @@ namespace filters
 
 }
 
+namespace mavlinkConfig
+{
+    // This computer's MAVLink identity. Components of one vehicle share the system ID, so SYSTEM_ID
+    // must match PX4's MAV_SYS_ID (default 1). 197 is MAV_COMP_ID_VISUAL_INERTIAL_ODOMETRY.
+    inline constexpr uint8_t SYSTEM_ID = 1;
+    inline constexpr uint8_t COMPONENT_ID = 197;
+
+    // A 400 Hz HIGHRES_IMU stream alone is ~31 kB/s, so the link needs 921600 baud (PX4's
+    // SER_TELx_BAUD must match).
+    inline constexpr int DEFAULT_BAUD = 921600;
+
+    inline constexpr int HEARTBEAT_PERIOD_MS = 1000;
+    // MavlinkDriver::start() waits this long for the autopilot's first HEARTBEAT (PX4 sends 1 Hz).
+    inline constexpr int AUTOPILOT_TIMEOUT_MS = 3000;
+    // A command is sent up to COMMAND_ATTEMPTS times, waiting ACK_TIMEOUT_MS for its COMMAND_ACK each time.
+    inline constexpr int ACK_TIMEOUT_MS = 500;
+    inline constexpr int COMMAND_ATTEMPTS = 3;
+
+    // MavlinkDriver::send() drops a message rather than queue it behind more than this many bytes
+    // already waiting in the kernel's transmit buffer (512 B is ~5.5 ms at 921600 baud): an old
+    // measurement is worse than a dropped one.
+    inline constexpr int TX_QUEUE_LIMIT_BYTES = 512;
+    // longest send() waits to finish a partly written frame before dropping the rest
+    inline constexpr int TX_WRITE_TIMEOUT_MS = 5;
+}
+
 enum class evt21_type : uint8_t
 {
     TIME_HIGH = 0x8,

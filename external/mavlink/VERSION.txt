@@ -1,0 +1,6 @@
+MAVLink c_library_v2, generated from mavlink/mavlink rev a01db89a8d00c60c014ddf17d90c08831b3a5e2f.
+Core headers (*.h) and the minimal, standard, common and development dialects only
+(development includes common, which includes standard, which includes minimal), from
+https://github.com/mavlink/c_library_v2/archive/89317924520f7242775c8f80c0d3026c40594a54.tar.gz
+sha256 326fa4cd8a21f3a4f9f700bbadde22e28732559cbc0f4a226e56d6c4b94bca89
+COPYING is mavlink/mavlink's licence at that rev: the generated code is MIT licensed.
