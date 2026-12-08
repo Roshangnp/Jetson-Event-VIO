@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.10)
 
-# MavlinkDriver on its own: heartbeat both ways, HIGHRES_IMU requested at 400 Hz and timed.
+# MavlinkDriver + imu_mavlink: heartbeat both ways, HIGHRES_IMU read through the imu interface and timed.
 #   ./mavlink_heartbeat <serial-device> [baud] [seconds]
 
 # Without a build type CMake passes no -O flag, so the code runs unoptimized.
@@ -15,9 +15,10 @@ find_package(Threads REQUIRED)
 add_executable(mavlink_heartbeat
     main.cpp
     ../../src/drivers/mavlink/mavlinkDriver.cpp
+    ../../src/modules/IMU/imu_mavlink.cpp
 )
 
-target_include_directories(mavlink_heartbeat PRIVATE ../../config)
+target_include_directories(mavlink_heartbeat PRIVATE ../../include ../../config)
 # SYSTEM so the warning flags don't report the generated MAVLink headers (anonymous structs)
 target_include_directories(mavlink_heartbeat SYSTEM PRIVATE ../../external/mavlink)
 
