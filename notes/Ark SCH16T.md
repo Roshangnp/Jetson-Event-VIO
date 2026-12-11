@@ -1,5 +1,7 @@
 # ARK SCH16T on the Jetson (planned)
 
+**Superseded:** first by `IMU_to_Jetson.md` (SCH16T on the FC's SPI6), then by `gimbal_board.md` (SCH16T on the gimbal board, DroneCAN to the FC). The sensor details and connector pinout below still apply.
+
 Plan: connect the ARK SCH16T IMU straight to the Jetson's SPI, instead of taking the gyro from PX4 over MAVLink. HIGHRES_IMU over TELEM2 tops out at ~320 Hz with ~5 ms arrival jitter (PX4's MAVLink loop, Dec 2026).
 
 Sources (Dec 2026):

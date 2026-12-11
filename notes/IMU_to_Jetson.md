@@ -2,7 +2,7 @@
 
 Plan: replace MAVLink on TELEM2 (`/dev/ttyTHS1`) with PX4's uXRCE-DDS client, and send to the Jetson:
 - `sensor_combined` (best of the ARK FMU v6X's three internal IMUs);
-- the `vehicle_imu` of an ARK SCH16T plugged into the FC's SPI6 and mounted rigidly next to the camera;
+- the `vehicle_imu` of an ARK SCH16T mounted rigidly next to the camera (now on the gimbal, reaching PX4 over DroneCAN: see `gimbal_board.md`);
 - `camera_trigger` events.
 
 The FC drives the GenX320's trigger input, so camera time and PX4 time are tied together in hardware.
@@ -11,7 +11,9 @@ Why: HIGHRES_IMU over MAVLink tops out at ~320 Hz. PX4's MAVLink loop (1.5 ms mi
 
 Status: not started. Everything below was read from PX4 `main` (commit `50a53ef`, Dec 10 2026), not tested on hardware.
 
-This supersedes the Jetson-side SPI plan in `Ark SCH16T.md`: the SCH16T goes on the FC instead. The sensor details there still apply.
+This supersedes the Jetson-side SPI plan in `Ark SCH16T.md`. The sensor details there still apply.
+
+**Update (Dec 11 2026):** the cameras and SCH16T move onto a gimbal, and the SCH16T reaches PX4 through a custom gimbal board over DroneCAN on CAN2 (`gimbal_board.md`), not SPI6. The SPI6 section below is kept for reference. The CAN link limits the SCH16T's `vehicle_imu` to ~400 Hz, and the yaml gains `gimbal_device_attitude_status`.
 
 ## Clock sync through the camera trigger
 
@@ -66,7 +68,7 @@ IMU chip (on-chip anti-alias filter; ICM-42688-P / IIM-4265x run 8 kHz FIFO)
 - Keep `SENS_IMU_MODE` at 1 (ARK default) or 2.
 - On the Jetson: Δθ = `gyro_rad` × `gyro_integral_dt`, Δv = `accelerometer_m_s2` × `accelerometer_integral_dt`. `timestamp` is the end of the gyro window; accel time is `timestamp + accelerometer_timestamp_relative`.
 
-## SCH16T on the FC's SPI6
+## SCH16T on the FC's SPI6 (superseded by `gimbal_board.md`)
 
 The ARK FMU v6X board config (`boards/ark/fmu-v6x/src/spi.cpp`) has SPI6 as an external bus with two chip selects, each with a DRDY line. The board build includes `CONFIG_DRIVERS_IMU_MURATA_SCH16T`. Internal IMUs depend on the hardware revision: ARKV6X000 has IIM-42652 + 2× ICM-42688-P, 001 has 3× IIM-42653, 002 has 3× LSM6DSV32X. `rc.board_defaults` gives the SPI1 IMU priority 100, and the heater regulates on that IMU.
 
@@ -147,7 +149,7 @@ publications:
     type: px4_msgs::msg::SensorSelection
   - topic: /fmu/out/vehicle_imu          # becomes /fmu/out/vehicle_imu3
     type: px4_msgs::msg::VehicleImu
-    instance: 3                          # the SCH16T: confirm, and check gyro_device_id on the Jetson
+    instance: 3                          # the SCH16T (via DroneCAN, bus type 3): confirm, and check gyro_device_id on the Jetson
     rate_limit: unlimited
   - topic: /fmu/out/camera_trigger
     type: px4_msgs::msg::CameraTrigger
@@ -158,6 +160,9 @@ publications:
   - topic: /fmu/out/vehicle_status
     type: px4_msgs::msg::VehicleStatus
     rate_limit: 5.
+  - topic: /fmu/out/gimbal_device_attitude_status   # gimbal_board.md
+    type: px4_msgs::msg::GimbalDeviceAttitudeStatus
+    rate_limit: 50.
   - topic: /fmu/out/vehicle_command_ack
     type: px4_msgs::msg::VehicleCommandAck
   - topic: /fmu/out/vehicle_odometry     # EKF2 estimate: ground truth during development only
@@ -195,7 +200,7 @@ Both IMU streams at 1 kHz need **3 Mbaud**; with `sensor_combined` at 100 Hz, 2 
 ## Velocity back to PX4
 
 `/fmu/in/vehicle_visual_odometry` (`VehicleOdometry`) goes straight to EKF2:
-- `velocity_frame = VELOCITY_FRAME_BODY_FRD`, with `velocity` and `velocity_variance` set;
+- `velocity_frame = VELOCITY_FRAME_BODY_FRD`, with `velocity` and `velocity_variance` set (with the camera on a gimbal this needs the camera-to-body rotation: see open item 6 in `gimbal_board.md`);
 - `position`, `q` and their variances NaN (marked invalid), so EKF2 fuses velocity only;
 - `timestamp_sample` = when the velocity is valid, in PX4 time (from the trigger clock mapping).
 
